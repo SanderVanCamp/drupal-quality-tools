@@ -1,0 +1,24 @@
+import:
+  - recipe/drupal8.php
+  - vendor/sandervancamp/drupal-quality-tools/config/deploy.php
+
+tasks:
+  deploy:vendors:
+    - run: "cd {{release_path}} && COMPOSER_ALLOW_SUPERUSER=1 composer install --no-interaction --prefer-dist --optimize-autoloader"
+
+  deploy:drupal:
+    - run: "if [ -r \"{{remote_env_file}}\" ]; then . \"{{remote_env_file}}\"; fi; cd {{release_path}} && vendor/bin/drush --uri={{drupal_uri}} deploy -y"
+
+  db:download:
+    - run: "if [ -r \"{{remote_env_file}}\" ]; then . \"{{remote_env_file}}\"; fi; cd {{current_path}} && vendor/bin/drush --uri={{drupal_uri}} sql:dump --result-file=/tmp/dump.sql --extra-dump=\"--single-transaction=false --skip-column-statistics\" --structure-tables-list=\"cache,cache_*,watchdog,sessions,queue,queue_*,_batch\" && gzip -f /tmp/dump.sql && mv /tmp/dump.sql.gz /tmp/{{application}}_{{alias}}_db.sql.gz"
+    - run_locally: "mkdir -p {{local_dump_dir}} && scp -P {{port}} {{scp_identity_file}} {{remote_user}}@{{hostname}}:/tmp/{{application}}_{{alias}}_db.sql.gz {{local_dump_dir}}/{{application}}_{{alias}}_$(date +'%Y-%m-%d_%H-%M-%S').sql.gz"
+    - run: "rm -f /tmp/{{application}}_{{alias}}_db.sql.gz /tmp/dump.sql*"
+
+  deploy:
+    - deploy:prepare
+    - deploy:vendors
+    - deploy:drupal
+    - deploy:publish
+
+after:
+  deploy:failed: deploy:unlock

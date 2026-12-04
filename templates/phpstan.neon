@@ -1,0 +1,2 @@
+includes:
+  - vendor/sandervancamp/drupal-quality-tools/config/phpstan-paths.neon

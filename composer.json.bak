@@ -1,0 +1,49 @@
+{
+    "name": "sandervancamp/drupal-quality-tools",
+    "description": "Reusable GrumPHP, PHPCS, PHPStan, Deployer and Drush conventions for Drupal projects using DDEV.",
+    "type": "phpstan-extension",
+    "license": "MIT",
+    "keywords": [
+        "ddev",
+        "deployer",
+        "deployment",
+        "drupal",
+        "grumphp",
+        "phpcs",
+        "phpstan"
+    ],
+    "authors": [
+        {
+            "name": "Sander Van Camp"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "deployer/deployer": "^7.5",
+        "drupal/coder": "^9.0",
+        "drush/drush": "^12.5 || ^13.0",
+        "mglaman/phpstan-drupal": "^2.5",
+        "phpro/grumphp": "^2.27",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^2.3",
+        "phpstan/phpstan-strict-rules": "^2.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "SanderVanCamp\\DrupalQualityTools\\": "src/"
+        }
+    },
+    "bin": [
+        "bin/drupal-quality-tools"
+    ],
+    "config": {
+        "sort-packages": true
+    },
+    "extra": {
+        "phpstan": {
+            "includes": [
+                "config/phpstan.neon"
+            ]
+        }
+    }
+}

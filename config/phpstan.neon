@@ -1,0 +1,27 @@
+parameters:
+  fileExtensions:
+    - php
+    - module
+    - inc
+    - install
+    - theme
+    - profile
+    - engine
+
+services:
+  -
+    class: SanderVanCamp\DrupalQualityTools\PHPStan\Collectors\ClassDeclarationCollector
+    tags:
+      - phpstan.collector
+  -
+    class: SanderVanCamp\DrupalQualityTools\PHPStan\Rules\ClassShouldBeFinalRule
+    tags:
+      - phpstan.rules.rule
+  -
+    class: SanderVanCamp\DrupalQualityTools\PHPStan\Rules\MethodWithoutThisShouldBeStaticRule
+    tags:
+      - phpstan.rules.rule
+  -
+    class: SanderVanCamp\DrupalQualityTools\PHPStan\Rules\PropertyShouldBeReadonlyRule
+    tags:
+      - phpstan.rules.rule

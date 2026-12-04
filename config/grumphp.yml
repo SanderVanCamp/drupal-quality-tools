@@ -1,0 +1,56 @@
+grumphp:
+  git_hook_variables:
+    EXEC_GRUMPHP_COMMAND: 'ddev exec php'
+  stop_on_failure: true
+  process_timeout: 300
+  parallel:
+    enabled: false
+  fixer:
+    enabled: true
+    fix_by_default: true
+  tasks:
+    phpcs:
+      standard: vendor/sandervancamp/drupal-quality-tools/phpcs/DrupalQualityTools/ruleset.xml
+      ignore_patterns:
+        - '*/node_modules/*'
+        - '*/vendor/*'
+        - '*/dist/*'
+        - '*/build/*'
+      triggered_by:
+        - php
+        - module
+        - inc
+        - install
+        - theme
+        - profile
+        - engine
+      whitelist_patterns:
+        - '/^web\/modules\/custom\//'
+        - '/^web\/themes\/custom\//'
+    phpstan:
+      configuration: phpstan.neon
+      level: 6
+      use_grumphp_paths: false
+      triggered_by:
+        - php
+        - module
+        - inc
+        - install
+        - theme
+        - profile
+        - engine
+    shell:
+      scripts:
+        - ['-c', 'vendor/bin/drush cr']
+      triggered_by:
+        - php
+        - module
+        - install
+        - theme
+        - yml
+        - yaml
+      whitelist_patterns:
+        - '/^web\/modules\/custom\/.*\.(module|install)$/'
+        - '/^web\/themes\/custom\/.*\.theme$/'
+        - '/^web\/(modules|themes)\/custom\/.*\.(routing|services|schema)\.ya?ml$/'
+        - '/^web\/(modules|themes)\/custom\/.*\/(Hook|Plugin)\/.*\.php$/'

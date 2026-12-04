@@ -1,0 +1,149 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * @file
+ * Initializes project-local directories for Drupal Quality Tools.
+ */
+
+declare(strict_types=1);
+
+/**
+ * Prints an error message and exits with a failure status.
+ *
+ * @param string $message
+ *   The error message.
+ */
+function quality_tools_fail(string $message): never {
+  fwrite(STDERR, sprintf('Error: %s%s', $message, PHP_EOL));
+  exit(1);
+}
+
+/**
+ * Prints command-line usage information.
+ */
+function quality_tools_help(): void {
+  echo <<<'HELP'
+Drupal Quality Tools
+
+Usage:
+  drupal-quality-tools init
+
+Creates AGENTS.md, phpstan.neon, web/modules/custom and web/themes/custom when
+necessary. Adds a README.php placeholder to each custom-code directory.
+Existing files are preserved. The command is safe to run more than once.
+
+HELP;
+}
+
+/**
+ * Initializes the configuration and custom-code directories in a project.
+ *
+ * @param string $project_root
+ *   The consuming Composer project's absolute path.
+ * @param string $package_root
+ *   This package's absolute path.
+ */
+function quality_tools_init(string $project_root, string $package_root): void {
+  if (!is_file($project_root . '/composer.json')) {
+    quality_tools_fail('Run this command from the Composer project root.');
+  }
+
+  $agents_file = $project_root . '/AGENTS.md';
+  if (file_exists($agents_file)) {
+    echo sprintf('Preserved %s%s', $agents_file, PHP_EOL);
+  }
+  if (!file_exists($agents_file)) {
+    $template = $package_root . '/AGENTS.md';
+    $contents = @file_get_contents($template);
+    if ($contents === FALSE) {
+      quality_tools_fail(sprintf('Unable to read %s.', $template));
+    }
+
+    if (@file_put_contents($agents_file, $contents) === FALSE) {
+      quality_tools_fail(sprintf('Unable to write %s.', $agents_file));
+    }
+
+    echo sprintf('Created %s%s', $agents_file, PHP_EOL);
+  }
+
+  $phpstan_config = $project_root . '/phpstan.neon';
+  if (file_exists($phpstan_config)) {
+    echo sprintf('Preserved %s%s', $phpstan_config, PHP_EOL);
+  }
+  if (!file_exists($phpstan_config)) {
+    $template = $package_root . '/templates/phpstan.neon';
+    $contents = @file_get_contents($template);
+    if ($contents === FALSE) {
+      quality_tools_fail(sprintf('Unable to read %s.', $template));
+    }
+
+    if (@file_put_contents($phpstan_config, $contents) === FALSE) {
+      quality_tools_fail(sprintf('Unable to write %s.', $phpstan_config));
+    }
+
+    echo sprintf('Created %s%s', $phpstan_config, PHP_EOL);
+  }
+
+  $targets = [
+    [
+      'directory' => 'web/modules/custom',
+      'template' => 'module-README.php',
+    ],
+    [
+      'directory' => 'web/themes/custom',
+      'template' => 'theme-README.php',
+    ],
+  ];
+
+  foreach ($targets as $target) {
+    $directory = $project_root . '/' . $target['directory'];
+    if (!is_dir($directory)) {
+      $created = @mkdir($directory, 0777, TRUE);
+      if (!$created && !is_dir($directory)) {
+        quality_tools_fail(sprintf('Unable to create %s.', $directory));
+      }
+    }
+
+    $destination = $directory . '/README.php';
+    if (file_exists($destination)) {
+      echo sprintf('Preserved %s%s', $destination, PHP_EOL);
+      continue;
+    }
+
+    $template = $package_root . '/templates/' . $target['template'];
+    $contents = @file_get_contents($template);
+    if ($contents === FALSE) {
+      quality_tools_fail(sprintf('Unable to read %s.', $template));
+    }
+
+    if (@file_put_contents($destination, $contents) === FALSE) {
+      quality_tools_fail(sprintf('Unable to write %s.', $destination));
+    }
+
+    echo sprintf('Created %s%s', $destination, PHP_EOL);
+  }
+
+  echo PHP_EOL . 'Quality tooling is initialized.' . PHP_EOL;
+  echo 'Composer normally registers the GrumPHP hooks automatically.' . PHP_EOL;
+  echo 'If needed, run: ddev exec vendor/bin/grumphp git:init' . PHP_EOL;
+}
+
+$arguments = array_slice($argv, 1);
+$command = array_shift($arguments) ?? 'help';
+
+if (in_array($command, ['help', '--help', '-h'], TRUE)) {
+  quality_tools_help();
+  exit(0);
+}
+
+if ($command !== 'init' || $arguments !== []) {
+  quality_tools_fail('Use "init" without additional arguments.');
+}
+
+$project_root = getcwd();
+if ($project_root === FALSE) {
+  quality_tools_fail('Unable to determine the current working directory.');
+}
+
+quality_tools_init($project_root, dirname(__DIR__));
